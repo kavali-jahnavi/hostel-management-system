@@ -1,0 +1,58 @@
+{% extends "layout_dashboard.html" %}
+{% block title %}My Fees — HostelMS{% endblock %}
+{% block topbar_title %}My Fees{% endblock %}
+
+{% block sidebar_nav %}{% set active = 'fees' %}{% include 'student/_sidebar.html' %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>💰 My Fees</h2>
+  <p>Your complete fee payment history.</p>
+</div>
+
+<div class="stats-grid" style="margin-bottom:1.5rem;">
+  <div class="stat-card">
+    <div class="stat-icon green">✅</div>
+    <div><div class="stat-value">₹{{ "%.0f"|format(paid) }}</div><div class="stat-label">Total Paid</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon orange">⏳</div>
+    <div><div class="stat-value">₹{{ "%.0f"|format(pending) }}</div><div class="stat-label">Total Pending</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon blue">📄</div>
+    <div><div class="stat-value">{{ fees | length }}</div><div class="stat-label">Total Records</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3>Fee Records</h3></div>
+  {% if fees %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Amount</th><th>Due Date</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for fee in fees %}
+        <tr>
+          <td style="color:var(--text-muted);">{{ loop.index }}</td>
+          <td><strong>₹{{ "%.2f"|format(fee['amount']) }}</strong></td>
+          <td>{{ fee['due_date'] or '—' }}</td>
+          <td>
+            <span class="status status-{{ fee['status'] }}">
+              {{ '✅ Paid' if fee['status'] == 'paid' else '⏳ Pending' }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state"><div class="empty-icon">💳</div><p>No fee records found.</p></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

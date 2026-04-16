@@ -1,0 +1,227 @@
+{% extends "layout_dashboard.html" %}
+{% block title %}Reports — HostelMS{% endblock %}
+{% block topbar_title %}Reports & Analytics{% endblock %}
+
+{% block sidebar_nav %}
+<a class="nav-item" href="{{ url_for('admin_dashboard') }}">
+  <span class="nav-icon">📊</span> Dashboard
+</a>
+<a class="nav-item" href="{{ url_for('rooms') }}">
+  <span class="nav-icon">🛏️</span> Rooms
+</a>
+<a class="nav-item" href="{{ url_for('students') }}">
+  <span class="nav-icon">🎓</span> Students
+</a>
+<a class="nav-item" href="{{ url_for('fees') }}">
+  <span class="nav-icon">💰</span> Fees
+</a>
+<a class="nav-item" href="{{ url_for('complaints') }}">
+  <span class="nav-icon">📋</span> Complaints
+</a>
+<a class="nav-item" href="{{ url_for('users') }}">
+  <span class="nav-icon">👥</span> Users
+</a>
+<a class="nav-item active" href="{{ url_for('reports') }}">
+  <span class="nav-icon">📈</span> Reports
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;">
+  <div>
+    <h2>📈 Reports & Analytics</h2>
+    <p>Overview of hostel data and statistics.</p>
+  </div>
+  <a href="{{ url_for('export_students') }}" class="btn btn-ghost btn-sm">⬇️ Export Students CSV</a>
+</div>
+
+<!-- Summary Stats -->
+<div class="stats-grid" style="margin-bottom:1.75rem;">
+  <div class="stat-card">
+    <div class="stat-icon purple">🎓</div>
+    <div><div class="stat-value">{{ stats.total_students }}</div><div class="stat-label">Total Students</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon blue">🛏️</div>
+    <div><div class="stat-value">{{ stats.total_rooms }}</div><div class="stat-label">Total Rooms</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green">✅</div>
+    <div><div class="stat-value">{{ stats.available_rooms }}</div><div class="stat-label">Available Rooms</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon red">🔴</div>
+    <div><div class="stat-value">{{ stats.occupied_rooms }}</div><div class="stat-label">Occupied Rooms</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green">💵</div>
+    <div><div class="stat-value">₹{{ "%.0f"|format(stats.total_fee_collected) }}</div><div class="stat-label">Fees Collected</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon orange">⏳</div>
+    <div><div class="stat-value">₹{{ "%.0f"|format(stats.total_fee_pending) }}</div><div class="stat-label">Fees Pending</div></div>
+  </div>
+</div>
+
+<div class="cards-grid" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr));margin-bottom:1.5rem;">
+
+  <!-- Fee Summary -->
+  <div class="card">
+    <div class="card-header"><h3>💰 Fee Summary</h3></div>
+    <div class="card-body" style="padding-bottom:0.5rem;">
+      <!-- Visual bar -->
+      {% set total_fees = stats.paid_fees + stats.pending_fees %}
+      {% if total_fees > 0 %}
+      {% set paid_pct = (stats.paid_fees / total_fees * 100) | round(1) %}
+      <div style="margin-bottom:1rem;">
+        <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:0.3rem;">
+          <span style="color:var(--success);">✅ Paid: {{ stats.paid_fees }}</span>
+          <span style="color:var(--warning);">⏳ Pending: {{ stats.pending_fees }}</span>
+        </div>
+        <div style="height:10px;border-radius:999px;background:var(--border);overflow:hidden;">
+          <div style="height:100%;width:{{ paid_pct }}%;background:var(--success);border-radius:999px;transition:width 0.5s;"></div>
+        </div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.3rem;">{{ paid_pct }}% collected</div>
+      </div>
+      {% endif %}
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Student</th><th>Paid (₹)</th><th>Pending (₹)</th></tr></thead>
+        <tbody>
+          {% for f in fee_summary %}
+          {% if f['paid'] > 0 or f['pending'] > 0 %}
+          <tr>
+            <td>{{ f['name'] }}</td>
+            <td><span class="status status-paid">₹{{ "%.0f"|format(f['paid']) }}</span></td>
+            <td>
+              {% if f['pending'] > 0 %}
+                <span class="status status-pending">₹{{ "%.0f"|format(f['pending']) }}</span>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+          {% endif %}
+          {% else %}
+          <tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:1rem;">No fee records.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Complaint Summary -->
+  <div class="card">
+    <div class="card-header"><h3>📋 Complaint Summary</h3></div>
+    <div class="card-body">
+      {% set total_c = stats.open_complaints + stats.in_progress_complaints + stats.resolved_complaints %}
+      {% if total_c > 0 %}
+      <div style="display:flex;flex-direction:column;gap:0.6rem;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:0.875rem;">🔴 Open</span>
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            <div style="width:120px;height:8px;border-radius:999px;background:var(--border);overflow:hidden;">
+              <div style="height:100%;width:{{ (stats.open_complaints/total_c*100)|round }}%;background:var(--danger);border-radius:999px;"></div>
+            </div>
+            <span class="status status-open">{{ stats.open_complaints }}</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:0.875rem;">🔄 In Progress</span>
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            <div style="width:120px;height:8px;border-radius:999px;background:var(--border);overflow:hidden;">
+              <div style="height:100%;width:{{ (stats.in_progress_complaints/total_c*100)|round }}%;background:#3b82f6;border-radius:999px;"></div>
+            </div>
+            <span class="status status-inprogress">{{ stats.in_progress_complaints }}</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:0.875rem;">✅ Resolved</span>
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            <div style="width:120px;height:8px;border-radius:999px;background:var(--border);overflow:hidden;">
+              <div style="height:100%;width:{{ (stats.resolved_complaints/total_c*100)|round }}%;background:var(--success);border-radius:999px;"></div>
+            </div>
+            <span class="status status-resolved">{{ stats.resolved_complaints }}</span>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-state"><div class="empty-icon">📋</div><p>No complaints yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Course Distribution -->
+  <div class="card">
+    <div class="card-header"><h3>📚 Students by Course</h3></div>
+    {% if course_dist %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Course</th><th>Students</th><th>Share</th></tr></thead>
+        <tbody>
+          {% for c in course_dist %}
+          <tr>
+            <td>{{ c['course'] }}</td>
+            <td><strong>{{ c['count'] }}</strong></td>
+            <td>
+              {% if stats.total_students > 0 %}
+              {% set pct = (c['count'] / stats.total_students * 100) | round(1) %}
+              <div style="display:flex;align-items:center;gap:0.5rem;">
+                <div style="width:80px;height:6px;border-radius:999px;background:var(--border);overflow:hidden;">
+                  <div style="height:100%;width:{{ pct }}%;background:var(--primary);border-radius:999px;"></div>
+                </div>
+                <span style="font-size:0.75rem;color:var(--text-muted);">{{ pct }}%</span>
+              </div>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="card-body"><div class="empty-state"><div class="empty-icon">📚</div><p>No students yet.</p></div></div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- Room Occupancy Table -->
+<div class="card">
+  <div class="card-header">
+    <h3>🛏️ Room Occupancy Details</h3>
+    <span style="font-size:0.8rem;color:var(--text-muted);">{{ students_per_room | length }} room(s)</span>
+  </div>
+  {% if students_per_room %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Room</th><th>Capacity</th><th>Occupied</th><th>Status</th><th>Students</th></tr>
+      </thead>
+      <tbody>
+        {% for r in students_per_room %}
+        <tr>
+          <td><strong>{{ r['room_number'] }}</strong></td>
+          <td>{{ r['capacity'] }}</td>
+          <td>{{ r['occupied'] }}</td>
+          <td>
+            {% if r['occupied'] == 0 %}
+              <span class="status status-paid">Empty</span>
+            {% elif r['occupied'] >= r['capacity'] %}
+              <span class="status status-open">Full</span>
+            {% else %}
+              <span class="status status-pending">Partial</span>
+            {% endif %}
+          </td>
+          <td style="color:var(--text-muted);font-size:0.82rem;">
+            {{ r['student_names'] or '—' }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body"><div class="empty-state"><div class="empty-icon">🛏️</div><p>No rooms yet.</p></div></div>
+  {% endif %}
+</div>
+{% endblock %}

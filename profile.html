@@ -1,0 +1,155 @@
+{% extends "layout_dashboard.html" %}
+{% block title %}My Profile — HostelMS{% endblock %}
+{% block topbar_title %}My Profile{% endblock %}
+
+{% block sidebar_nav %}{% set active = 'profile' %}{% include 'student/_sidebar.html' %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>👤 My Profile</h2>
+  <p>Your personal and academic details.</p>
+</div>
+
+<div style="max-width:520px;">
+  <div class="card">
+    <div class="card-header"><h3>Profile Details</h3></div>
+    <div class="card-body">
+
+      <!-- Avatar / Profile Image -->
+      <div style="display:flex;align-items:center;gap:1.25rem;margin-bottom:1.75rem;">
+        <div style="position:relative;flex-shrink:0;">
+          {% if student and student['profile_image'] %}
+            <img id="avatarPreview"
+                 src="{{ url_for('static', filename='uploads/' + student['profile_image']) }}"
+                 alt="Profile"
+                 style="width:80px;height:80px;border-radius:50%;object-fit:cover;
+                        border:3px solid var(--primary-light);">
+          {% else %}
+            <div id="avatarFallback"
+                 style="width:80px;height:80px;border-radius:50%;background:var(--primary);
+                        color:#fff;display:flex;align-items:center;justify-content:center;
+                        font-size:2rem;font-weight:700;">
+              {{ session['username'][0].upper() }}
+            </div>
+            <img id="avatarPreview" src="" alt="Preview"
+                 style="width:80px;height:80px;border-radius:50%;object-fit:cover;
+                        border:3px solid var(--primary-light);display:none;">
+          {% endif %}
+        </div>
+        <div>
+          <div style="font-size:1.1rem;font-weight:700;margin-bottom:0.2rem;">
+            {{ student['name'] if student else session['username'] }}
+          </div>
+          <span class="badge badge-student">Student</span>
+          <div style="margin-top:0.6rem;">
+            <label for="imageInput"
+                   style="cursor:pointer;font-size:0.8rem;color:var(--primary);font-weight:600;">
+              📷 Change photo
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upload form (hidden input, triggered by label) -->
+      <form method="POST" action="{{ url_for('upload_profile_image') }}"
+            enctype="multipart/form-data" id="uploadForm" style="margin-bottom:1.5rem;">
+        <input type="file" id="imageInput" name="profile_image"
+               accept=".jpg,.jpeg,.png" style="display:none;" />
+        <div id="uploadActions" style="display:none;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+          <span id="fileName" style="font-size:0.8rem;color:var(--text-muted);"></span>
+          <button type="submit" class="btn btn-primary btn-sm" style="width:auto;">Upload</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="cancelUpload()">Cancel</button>
+        </div>
+        <p style="font-size:0.75rem;color:var(--text-muted);margin-top:0.3rem;">
+          Accepted formats: JPG, PNG. Max recommended size: 2MB.
+        </p>
+      </form>
+
+      {% if student %}
+      <!-- Profile fields -->
+      <div style="display:flex;flex-direction:column;gap:0;">
+
+        <div style="display:flex;justify-content:space-between;padding:0.65rem 0;border-bottom:1px solid var(--border);">
+          <span style="font-size:0.85rem;color:var(--text-muted);font-weight:600;">Username</span>
+          <span style="font-size:0.9rem;">{{ user['username'] if user else '—' }}</span>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;padding:0.65rem 0;border-bottom:1px solid var(--border);">
+          <span style="font-size:0.85rem;color:var(--text-muted);font-weight:600;">Full Name</span>
+          <span style="font-size:0.9rem;">{{ student['name'] }}</span>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;padding:0.65rem 0;border-bottom:1px solid var(--border);">
+          <span style="font-size:0.85rem;color:var(--text-muted);font-weight:600;">Phone</span>
+          <span style="font-size:0.9rem;">{{ student['phone'] or '—' }}</span>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;padding:0.65rem 0;border-bottom:1px solid var(--border);">
+          <span style="font-size:0.85rem;color:var(--text-muted);font-weight:600;">Course</span>
+          <span style="font-size:0.9rem;">{{ student['course'] or '—' }}</span>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;padding:0.65rem 0;">
+          <span style="font-size:0.85rem;color:var(--text-muted);font-weight:600;">Room</span>
+          <span style="font-size:0.9rem;">
+            {% if student['room_number'] %}
+              <span class="status status-paid">{{ student['room_number'] }}</span>
+            {% else %}
+              <span class="status status-pending">Not Assigned</span>
+            {% endif %}
+          </span>
+        </div>
+
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">👤</div>
+        <p>Profile not set up yet. Please contact the admin.</p>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const input = document.getElementById('imageInput');
+const preview = document.getElementById('avatarPreview');
+const fallback = document.getElementById('avatarFallback');
+const actions = document.getElementById('uploadActions');
+const fileNameSpan = document.getElementById('fileName');
+
+document.querySelector('label[for="imageInput"]').addEventListener('click', () => input.click());
+
+input.addEventListener('change', () => {
+  const file = input.files[0];
+  if (!file) return;
+
+  // Show preview
+  const reader = new FileReader();
+  reader.onload = e => {
+    preview.src = e.target.result;
+    preview.style.display = 'block';
+    if (fallback) fallback.style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+
+  // Show upload actions
+  fileNameSpan.textContent = file.name;
+  actions.style.display = 'flex';
+});
+
+function cancelUpload() {
+  input.value = '';
+  actions.style.display = 'none';
+  fileNameSpan.textContent = '';
+  // Revert preview if no saved image
+  {% if not (student and student['profile_image']) %}
+  preview.style.display = 'none';
+  if (fallback) fallback.style.display = 'flex';
+  {% endif %}
+}
+</script>
+{% endblock %}

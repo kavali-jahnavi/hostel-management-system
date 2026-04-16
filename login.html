@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Login — HostelMS{% endblock %}
+
+{% block body %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <div class="auth-logo">
+      {% if role == 'admin' %}
+        <span class="icon">👑</span>
+        <h1>Admin Login</h1>
+        <p>Sign in with your admin credentials</p>
+      {% elif role == 'warden' %}
+        <span class="icon">🛡️</span>
+        <h1>Warden Login</h1>
+        <p>Sign in with your warden credentials</p>
+      {% elif role == 'student' %}
+        <span class="icon">🎓</span>
+        <h1>Student Login</h1>
+        <p>Sign in with your student credentials</p>
+      {% else %}
+        <span class="icon">🏠</span>
+        <h1>HostelMS</h1>
+        <p>Sign in to your account</p>
+      {% endif %}
+    </div>
+
+    {% if role %}
+    <div class="role-pill role-pill-{{ role }}">
+      Logging in as: <strong>{{ role | capitalize }}</strong>
+      <a href="{{ url_for('index') }}" style="margin-left:0.5rem;opacity:0.7;font-size:0.8rem;">Change</a>
+    </div>
+    {% endif %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">
+          {{ '⚠️' if category == 'error' else '✅' }} {{ message }}
+        </div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('login') }}" novalidate>
+      {% if role %}
+      <input type="hidden" name="role" value="{{ role }}" />
+      {% endif %}
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" placeholder="Enter your username" required autofocus />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="Enter your password" required />
+      </div>
+      <button type="submit" class="btn btn-primary">Sign In</button>
+    </form>
+
+    <div class="auth-footer">
+      {% if role == 'student' %}
+        Don't have an account? <a href="{{ url_for('register') }}">Register here</a>
+        &nbsp;·&nbsp;
+      {% elif role == 'admin' or role == 'warden' %}
+        <span style="color:var(--text-muted);font-size:0.82rem;">
+          {{ role | capitalize }} accounts are created by the system administrator.
+        </span>
+        &nbsp;·&nbsp;
+      {% endif %}
+      <a href="{{ url_for('index') }}">← Back to Home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

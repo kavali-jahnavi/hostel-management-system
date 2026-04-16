@@ -1,0 +1,15 @@
+<a class="nav-item {{ 'active' if active == 'dashboard' }}" href="{{ url_for('student_dashboard') }}">
+  <span class="nav-icon">📊</span> Dashboard
+</a>
+<a class="nav-item {{ 'active' if active == 'room' }}" href="{{ url_for('student_room') }}">
+  <span class="nav-icon">🛏️</span> My Room
+</a>
+<a class="nav-item {{ 'active' if active == 'fees' }}" href="{{ url_for('student_fees') }}">
+  <span class="nav-icon">💰</span> My Fees
+</a>
+<a class="nav-item {{ 'active' if active == 'complaints' }}" href="{{ url_for('student_complaints') }}">
+  <span class="nav-icon">📋</span> Complaints
+</a>
+<a class="nav-item {{ 'active' if active == 'profile' }}" href="{{ url_for('student_profile') }}">
+  <span class="nav-icon">👤</span> Profile
+</a>

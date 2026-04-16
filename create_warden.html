@@ -1,0 +1,71 @@
+{% extends "layout_dashboard.html" %}
+{% block title %}Create Warden — HostelMS{% endblock %}
+{% block topbar_title %}Create Warden Account{% endblock %}
+
+{% block sidebar_nav %}
+<a class="nav-item" href="{{ url_for('admin_dashboard') }}">
+  <span class="nav-icon">📊</span> Dashboard
+</a>
+<a class="nav-item" href="{{ url_for('rooms') }}">
+  <span class="nav-icon">🛏️</span> Rooms
+</a>
+<a class="nav-item" href="{{ url_for('students') }}">
+  <span class="nav-icon">🎓</span> Students
+</a>
+<a class="nav-item" href="{{ url_for('fees') }}">
+  <span class="nav-icon">💰</span> Fees
+</a>
+<a class="nav-item" href="{{ url_for('complaints') }}">
+  <span class="nav-icon">📋</span> Complaints
+</a>
+<a class="nav-item active" href="{{ url_for('users') }}">
+  <span class="nav-icon">👥</span> Users
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>🛡️ Create Warden Account</h2>
+  <p>Add a new warden who can manage rooms, students and complaints.</p>
+</div>
+
+<div style="max-width:480px;">
+  <div class="card">
+    <div class="card-header">
+      <h3>Warden Details</h3>
+    </div>
+    <div class="card-body">
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            {{ '⚠️' if category == 'error' else '✅' }} {{ message }}
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('create_warden') }}">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username"
+                 placeholder="e.g. warden_john" required autofocus />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password"
+                 placeholder="Set a strong password" required />
+        </div>
+        <div class="notif notif-info" style="margin-bottom:1.25rem;">
+          <span class="notif-icon">ℹ️</span>
+          <span>The warden can log in immediately using these credentials.</span>
+        </div>
+        <div style="display:flex;gap:0.75rem;">
+          <button type="submit" class="btn btn-primary" style="flex:1;">Create Warden</button>
+          <a href="{{ url_for('users') }}" class="btn btn-ghost btn-sm" style="align-self:center;">Cancel</a>
+        </div>
+      </form>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

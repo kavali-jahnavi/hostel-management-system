@@ -1,0 +1,67 @@
+{% extends "layout_dashboard.html" %}
+{% block title %}My Room — HostelMS{% endblock %}
+{% block topbar_title %}My Room{% endblock %}
+
+{% block sidebar_nav %}{% set active = 'room' %}{% include 'student/_sidebar.html' %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>🛏️ My Room</h2>
+  <p>Your room details and roommates.</p>
+</div>
+
+{% if student and student['room_number'] %}
+<div class="stats-grid" style="margin-bottom:1.5rem;">
+  <div class="stat-card">
+    <div class="stat-icon blue">🛏️</div>
+    <div><div class="stat-value">{{ student['room_number'] }}</div><div class="stat-label">Room Number</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon purple">👥</div>
+    <div><div class="stat-value">{{ student['capacity'] }}</div><div class="stat-label">Total Capacity</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green">🟢</div>
+    <div><div class="stat-value">{{ student['occupied'] }}</div><div class="stat-label">Occupied Beds</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon orange">🔓</div>
+    <div><div class="stat-value">{{ student['capacity'] - student['occupied'] }}</div><div class="stat-label">Free Beds</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3>👥 Roommates</h3></div>
+  {% if roommates %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th>Course</th><th>Phone</th></tr></thead>
+      <tbody>
+        {% for r in roommates %}
+        <tr>
+          <td><strong>{{ r['name'] }}</strong></td>
+          <td>{{ r['course'] or '—' }}</td>
+          <td>{{ r['phone'] or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state"><div class="empty-icon">🏠</div><p>You have no roommates in this room.</p></div>
+  </div>
+  {% endif %}
+</div>
+
+{% else %}
+<div class="card">
+  <div class="card-body">
+    <div class="empty-state">
+      <div class="empty-icon">🛏️</div>
+      <p>No room assigned yet. Please contact the admin or warden.</p>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

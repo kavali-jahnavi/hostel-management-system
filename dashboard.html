@@ -1,0 +1,111 @@
+{% extends "layout_dashboard.html" %}
+{% block title %}Warden Dashboard — HostelMS{% endblock %}
+{% block topbar_title %}Warden Dashboard{% endblock %}
+
+{% block sidebar_nav %}
+<a class="nav-item active" href="{{ url_for('warden_dashboard') }}">
+  <span class="nav-icon">📊</span> Dashboard
+</a>
+<a class="nav-item" href="{{ url_for('rooms') }}">
+  <span class="nav-icon">🛏️</span> Rooms
+</a>
+<a class="nav-item" href="{{ url_for('students') }}">
+  <span class="nav-icon">🎓</span> Students
+</a>
+<a class="nav-item" href="{{ url_for('fees') }}">
+  <span class="nav-icon">💰</span> Fees
+</a>
+<a class="nav-item" href="{{ url_for('complaints') }}">
+  <span class="nav-icon">📋</span> Complaints
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Welcome, Warden {{ session['username'] }} 👋</h2>
+  <p>Monitor hostel activity and manage student welfare.</p>
+</div>
+
+{% if stats.open_complaints > 0 %}
+<div class="notif notif-error">
+  <span class="notif-icon">📋</span>
+  <span><strong>{{ stats.open_complaints }}</strong> complaint(s) are waiting for review.</span>
+  <a href="{{ url_for('complaints') }}" class="notif-link">Review →</a>
+</div>
+{% endif %}
+{% if stats.in_progress_complaints > 0 %}
+<div class="notif notif-info">
+  <span class="notif-icon">🔄</span>
+  <span><strong>{{ stats.in_progress_complaints }}</strong> complaint(s) are currently in progress.</span>
+</div>
+{% endif %}
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon purple">🎓</div>
+    <div>
+      <div class="stat-value">{{ stats.total_students }}</div>
+      <div class="stat-label">Total Students</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon blue">🛏️</div>
+    <div>
+      <div class="stat-value">{{ stats.total_rooms }}</div>
+      <div class="stat-label">Total Rooms</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green">✅</div>
+    <div>
+      <div class="stat-value">{{ stats.available_rooms }}</div>
+      <div class="stat-label">Available Rooms</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon red">📋</div>
+    <div>
+      <div class="stat-value">{{ stats.open_complaints }}</div>
+      <div class="stat-label">Open Complaints</div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Complaints -->
+<div class="card">
+  <div class="card-header">
+    <h3>📋 Recent Complaints</h3>
+    <a href="{{ url_for('complaints') }}" class="btn btn-primary btn-sm">View All</a>
+  </div>
+  {% if recent_complaints %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Student</th><th>Complaint</th><th>Date</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for c in recent_complaints %}
+        <tr>
+          <td><strong>{{ c['student_name'] }}</strong></td>
+          <td>{{ c['complaint_text'][:50] }}{% if c['complaint_text']|length > 50 %}…{% endif %}</td>
+          <td>{{ c['date'] }}</td>
+          <td>
+            {% if c['status'] == 'open' %}
+              <span class="status status-open">🔴 Open</span>
+            {% elif c['status'] == 'in_progress' %}
+              <span class="status status-inprogress">🔄 In Progress</span>
+            {% else %}
+              <span class="status status-resolved">✅ Resolved</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state"><div class="empty-icon">📝</div><p>No complaints yet.</p></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

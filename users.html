@@ -1,0 +1,98 @@
+{% extends "layout_dashboard.html" %}
+{% block title %}Users — HostelMS{% endblock %}
+{% block topbar_title %}User Management{% endblock %}
+
+{% block sidebar_nav %}
+<a class="nav-item" href="{{ url_for('admin_dashboard') }}">
+  <span class="nav-icon">📊</span> Dashboard
+</a>
+<a class="nav-item" href="{{ url_for('rooms') }}">
+  <span class="nav-icon">🛏️</span> Rooms
+</a>
+<a class="nav-item" href="{{ url_for('students') }}">
+  <span class="nav-icon">🎓</span> Students
+</a>
+<a class="nav-item" href="{{ url_for('fees') }}">
+  <span class="nav-icon">💰</span> Fees
+</a>
+<a class="nav-item" href="{{ url_for('complaints') }}">
+  <span class="nav-icon">📋</span> Complaints
+</a>
+<a class="nav-item active" href="{{ url_for('users') }}">
+  <span class="nav-icon">👥</span> Users
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>👥 User Management</h2>
+  <p>View and manage all registered system users.</p>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>All Users</h3>
+    <a href="{{ url_for('create_warden') }}" class="btn btn-primary btn-sm">+ Create Warden</a>
+  </div>
+  {% if users %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Username</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td style="color:var(--text-muted);">{{ loop.index }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:0.5rem;">
+              <div class="user-avatar" style="width:28px;height:28px;font-size:0.75rem;flex-shrink:0;">
+                {{ u['username'][0].upper() }}
+              </div>
+              <strong>{{ u['username'] }}</strong>
+              {% if u['id'] == session['user_id'] %}
+                <span style="font-size:0.72rem;color:var(--text-muted);">(you)</span>
+              {% endif %}
+            </div>
+          </td>
+          <td>
+            <span class="badge badge-{{ u['role'] }}">{{ u['role'] }}</span>
+          </td>
+          <td>
+            {% if u['status'] == 'pending' %}
+              <span class="status status-pending">⏳ Pending</span>
+            {% else %}
+              <span class="status status-paid">✅ Approved</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if u['id'] != session['user_id'] %}
+            <form method="POST" action="{{ url_for('delete_user', user_id=u['id']) }}"
+                  onsubmit="return confirm('Delete user {{ u['username'] }}? This cannot be undone.')">
+              <button type="submit" class="btn btn-sm btn-danger">🗑️ Delete</button>
+            </form>
+            {% else %}
+            <span style="font-size:0.8rem;color:var(--text-muted);">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state">
+      <div class="empty-icon">👥</div>
+      <p>No users found.</p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

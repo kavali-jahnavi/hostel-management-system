@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}HostelMS — Welcome{% endblock %}
+
+{% block body %}
+<div class="home-wrapper">
+  <div class="home-hero">
+    <div class="home-logo">🏠</div>
+    <h1>HostelMS</h1>
+    <p>Hostel Management System — Select your role to continue</p>
+  </div>
+
+  <div class="role-grid">
+    <a href="{{ url_for('login', role='admin') }}" class="role-card">
+      <div class="role-icon" style="background:#ede9fe;">👑</div>
+      <div class="role-name">Admin</div>
+      <div class="role-desc">Full system access — manage rooms, students, fees, complaints and users</div>
+      <div class="role-arrow">→</div>
+    </a>
+
+    <a href="{{ url_for('login', role='warden') }}" class="role-card">
+      <div class="role-icon" style="background:#e0f2fe;">🛡️</div>
+      <div class="role-name">Warden</div>
+      <div class="role-desc">Monitor hostel activity — manage rooms, students and complaints</div>
+      <div class="role-arrow">→</div>
+    </a>
+
+    <a href="{{ url_for('login', role='student') }}" class="role-card">
+      <div class="role-icon" style="background:#dcfce7;">🎓</div>
+      <div class="role-name">Student</div>
+      <div class="role-desc">View your room, fee status and raise complaints</div>
+      <div class="role-arrow">→</div>
+    </a>
+  </div>
+
+  <div class="home-footer">
+    Don't have an account? <a href="{{ url_for('register') }}">Register here</a>
+  </div>
+</div>
+{% endblock %}

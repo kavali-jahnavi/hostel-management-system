@@ -1,0 +1,248 @@
+{% extends "layout_dashboard.html" %}
+{% block title %}Students — HostelMS{% endblock %}
+{% block topbar_title %}Student Management{% endblock %}
+
+{% block sidebar_nav %}
+<a class="nav-item" href="{{ url_for(session['role'] + '_dashboard') }}">
+  <span class="nav-icon">📊</span> Dashboard
+</a>
+<a class="nav-item" href="{{ url_for('rooms') }}">
+  <span class="nav-icon">🛏️</span> Rooms
+</a>
+<a class="nav-item active" href="{{ url_for('students') }}">
+  <span class="nav-icon">🎓</span> Students
+</a>
+<a class="nav-item" href="{{ url_for('fees') }}">
+  <span class="nav-icon">💰</span> Fees
+</a>
+<a class="nav-item" href="{{ url_for('complaints') }}">
+  <span class="nav-icon">📋</span> Complaints
+</a>
+{% if session['role'] == 'admin' %}
+<a class="nav-item" href="{{ url_for('users') }}">
+  <span class="nav-icon">👥</span> Users
+</a>
+<a class="nav-item" href="{{ url_for('reports') }}">
+  <span class="nav-icon">📈</span> Reports
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;">
+  <div>
+    <h2>🎓 Students</h2>
+    <p>Manage student records and room assignments.</p>
+  </div>
+  <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+    <a href="{{ url_for('export_students') }}" class="btn btn-ghost btn-sm">⬇️ Export CSV</a>
+    <button class="btn btn-primary btn-sm" onclick="openModal('addStudentModal')">+ Add Student</button>
+  </div>
+</div>
+
+<!-- Search bar -->
+<form method="GET" action="{{ url_for('students') }}" style="margin-bottom:1rem;">
+  <div style="display:flex;gap:0.5rem;max-width:420px;">
+    <input type="text" name="search" value="{{ search }}"
+           placeholder="Search by name or room number…"
+           style="flex:1;padding:0.6rem 0.9rem;border:1.5px solid var(--border);border-radius:8px;font-size:0.9rem;outline:none;"
+           onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'" />
+    <button type="submit" class="btn btn-primary btn-sm">Search</button>
+    {% if search %}
+    <a href="{{ url_for('students') }}" class="btn btn-ghost btn-sm">✕ Clear</a>
+    {% endif %}
+  </div>
+</form>
+
+<!-- Students Table -->
+<div class="card">
+  <div class="card-header">
+    <h3>All Students</h3>
+    <span style="font-size:0.8rem;color:var(--text-muted);">
+      {{ students | length }} {{ 'result(s) for "' + search + '"' if search else 'student(s)' }}
+    </span>
+  </div>
+  {% if students %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Phone</th>
+          <th>Course</th>
+          <th>Room</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td style="color:var(--text-muted);">{{ loop.index }}</td>
+          <td><strong>{{ s['name'] }}</strong></td>
+          <td>{{ s['phone'] or '—' }}</td>
+          <td>{{ s['course'] }}</td>
+          <td>
+            {% if s['room_number'] %}
+              <span class="status status-paid">{{ s['room_number'] }}</span>
+            {% else %}
+              <span class="status status-pending">Unassigned</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex;gap:0.4rem;">
+              <button class="btn btn-primary btn-sm"
+                onclick="openEditStudent(
+                  {{ s['id'] }},
+                  '{{ s['name'] | replace("'", "\\'") }}',
+                  '{{ s['phone'] or '' }}',
+                  '{{ s['course'] | replace("'", "\\'") }}',
+                  {{ s['room_id'] if s['room_id'] else 'null' }}
+                )">✏️ Edit</button>
+              <form method="POST" action="{{ url_for('delete_student', student_id=s['id']) }}"
+                    onsubmit="return confirm('Delete student {{ s['name'] }}?')">
+                <button type="submit" class="btn btn-sm btn-danger">🗑️ Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state">
+      <div class="empty-icon">🎓</div>
+      <p>No students added yet. Click "Add Student" to get started.</p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal-overlay" id="addStudentModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Add New Student</h3>
+      <button class="modal-close" onclick="closeModal('addStudentModal')">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('add_student') }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="add_name">Full Name</label>
+          <input type="text" id="add_name" name="name" placeholder="e.g. John Doe" required />
+        </div>
+        <div class="form-group">
+          <label for="add_phone">Phone Number</label>
+          <input type="tel" id="add_phone" name="phone" placeholder="e.g. 9876543210" />
+        </div>
+        <div class="form-group">
+          <label for="add_course">Course</label>
+          <select id="add_course" name="course" required>
+            <option value="">— Select Course —</option>
+            <option value="BCA">BCA</option>
+            <option value="BBA">BBA</option>
+            <option value="BTech CSE">BTech CSE</option>
+            <option value="BTech ECE">BTech ECE</option>
+            <option value="BTech ME">BTech ME</option>
+            <option value="BTech Civil">BTech Civil</option>
+            <option value="MBA">MBA</option>
+            <option value="MCA">MCA</option>
+            <option value="BSc">BSc</option>
+            <option value="BCom">BCom</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="add_room_id">Assign Room</label>
+          <select id="add_room_id" name="room_id">
+            <option value="">— No Room —</option>
+            {% for room in available_rooms %}
+            <option value="{{ room['id'] }}">
+              Room {{ room['room_number'] }} ({{ room['capacity'] - room['occupied'] }} bed(s) free)
+            </option>
+            {% endfor %}
+          </select>
+          {% if not available_rooms %}
+          <p style="font-size:0.78rem;color:var(--danger);margin-top:0.3rem;">⚠️ No rooms with available beds.</p>
+          {% endif %}
+        </div>
+        <div style="border-top:1px solid var(--border);padding-top:1rem;margin-top:0.5rem;">
+          <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.75rem;">
+            🔑 Optional: create login credentials so this student can log in.
+          </p>
+          <div class="form-group">
+            <label for="add_username">Username (optional)</label>
+            <input type="text" id="add_username" name="username" placeholder="e.g. john_doe" />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="add_password">Password (optional)</label>
+            <input type="password" id="add_password" name="password" placeholder="Set a password" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-ghost" onclick="closeModal('addStudentModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm" style="width:auto;">Add Student</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Student Modal -->
+<div class="modal-overlay" id="editStudentModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Edit Student</h3>
+      <button class="modal-close" onclick="closeModal('editStudentModal')">✕</button>
+    </div>
+    <form method="POST" id="editStudentForm">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="edit_name">Full Name</label>
+          <input type="text" id="edit_name" name="name" required />
+        </div>
+        <div class="form-group">
+          <label for="edit_phone">Phone Number</label>
+          <input type="tel" id="edit_phone" name="phone" />
+        </div>
+        <div class="form-group">
+          <label for="edit_course">Course</label>
+          <input type="text" id="edit_course" name="course" required />
+        </div>
+        <div class="form-group">
+          <label for="edit_room_id">Assign Room</label>
+          <select id="edit_room_id" name="room_id">
+            <option value="">— No Room —</option>
+            {% for room in all_rooms %}
+            <option value="{{ room['id'] }}">
+              Room {{ room['room_number'] }}
+              ({{ room['capacity'] - room['occupied'] }}/{{ room['capacity'] }} free)
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-ghost" onclick="closeModal('editStudentModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm" style="width:auto;">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openEditStudent(id, name, phone, course, roomId) {
+  document.getElementById('edit_name').value = name;
+  document.getElementById('edit_phone').value = phone;
+  document.getElementById('edit_course').value = course;
+  const sel = document.getElementById('edit_room_id');
+  sel.value = roomId !== null ? roomId : '';
+  document.getElementById('editStudentForm').action = '/students/edit/' + id;
+  openModal('editStudentModal');
+}
+</script>
+{% endblock %}
